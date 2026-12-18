@@ -7,6 +7,8 @@ google:
 app:
   cors:
     allowed-origins: ${GLOSSY_FRONTEND_ORIGINS:http://localhost:4200}
+  security:
+    manager-emails: ${GLOSSY_MANAGER_EMAILS:ricardoyalico26@gmail.com,rominagamarra615@gmail.com}
 
 spring:
   application:
