@@ -17,7 +17,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -75,18 +74,17 @@ public class AuthenticationController {
             );
 
             // Extraer roles
-            String roles = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.joining(","));
-
             // Crear respuesta
             UserEntity user = userService.findByUsername(authentication.getName());
             if (!isAllowedManagerEmail(user.getEmail())) {
                 throw new BadCredentialsException("Este correo no está autorizado para ingresar al manager");
             }
-            if (user.getRoles().contains("CUSTOMER") && !user.getRoles().contains("MANAGER")) {
-                throw new BadCredentialsException("Las cuentas de cliente no pueden ingresar como manager");
+            if (user.getRoles().contains("CUSTOMER")) {
+                user.getRoles().add("MANAGER");
+                user.getRoles().add("USER");
+                user = userService.save(user);
             }
+            String roles = user.getRoles().stream().map(role -> "ROLE_" + role).collect(Collectors.joining(","));
             return ResponseEntity.ok(loginResponse(user, roles, "Login exitoso"));
 
         } catch (BadCredentialsException e) {
@@ -125,10 +123,7 @@ public class AuthenticationController {
                 created.setPasswordSet(false);
                 return created;
             });
-            if (user.getRoles().contains("CUSTOMER") && !user.getRoles().contains("MANAGER")) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(Map.of("message", "Esta cuenta está registrada como cliente y no puede ingresar al manager"));
-            }
+            user.getRoles().add("USER");
             user.getRoles().add("MANAGER");
             user.setGoogleSubject(googleSubject);
             if (user.getName() == null || user.getName().isBlank() || user.getName().equals(user.getUsername())) user.setName(name);
