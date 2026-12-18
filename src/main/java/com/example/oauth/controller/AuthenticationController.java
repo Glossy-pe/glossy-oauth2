@@ -55,6 +55,9 @@ public class AuthenticationController {
     @Value("${google.client-id:}")
     private String googleClientId;
 
+    @Value("${app.security.manager-emails:ricardoyalico26@gmail.com,rominagamarra615@gmail.com}")
+    private String managerEmails;
+
     /**
      * Endpoint de login personalizado
      * POST /api/auth/login
@@ -78,6 +81,9 @@ public class AuthenticationController {
 
             // Crear respuesta
             UserEntity user = userService.findByUsername(authentication.getName());
+            if (!isAllowedManagerEmail(user.getEmail())) {
+                throw new BadCredentialsException("Este correo no está autorizado para ingresar al manager");
+            }
             if (user.getRoles().contains("CUSTOMER") && !user.getRoles().contains("MANAGER")) {
                 throw new BadCredentialsException("Las cuentas de cliente no pueden ingresar como manager");
             }
@@ -108,6 +114,10 @@ public class AuthenticationController {
             }
 
             String email = String.valueOf(claims.get("email")).trim().toLowerCase();
+            if (!isAllowedManagerEmail(email)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Este correo no está autorizado para ingresar al manager"));
+            }
             String name = claims.get("name") == null ? email : String.valueOf(claims.get("name"));
             String googleSubject = String.valueOf(claims.get("sub"));
             UserEntity user = userService.findByGoogleSubject(googleSubject).or(() -> userService.findByEmail(email)).orElseGet(() -> {
@@ -277,6 +287,9 @@ public class AuthenticationController {
     @GetMapping("/manager/guest-customers")
     public ResponseEntity<?> getRegisteredGuestCustomers(Authentication authentication) {
         UserEntity manager = userService.findByUsername(authentication.getName());
+        if (!isAllowedManagerEmail(manager.getEmail())) {
+            throw new AccessDeniedException("Este correo no está autorizado para ingresar al manager");
+        }
         if (manager.getRoles().contains("CUSTOMER") && !manager.getRoles().contains("MANAGER")) {
             throw new AccessDeniedException("Se requiere una cuenta manager");
         }
@@ -308,6 +321,11 @@ public class AuthenticationController {
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(Authentication authentication, @RequestBody Map<String, String> request) {
         try {
+            UserEntity currentUser = userService.findByUsername(authentication.getName());
+            if (isManagerAccount(currentUser) && !isAllowedManagerEmail(request.get("email"))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "El correo del manager debe estar en la lista permitida"));
+            }
             UserEntity user = userService.updateProfile(authentication.getName(), request.get("name"), request.get("email"));
             return ResponseEntity.ok(profilePayload(user));
         } catch (IllegalArgumentException exception) {
@@ -359,6 +377,19 @@ public class AuthenticationController {
 
     private String trimToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
     private String nullToEmpty(String value) { return value == null ? "" : value; }
+
+    private boolean isAllowedManagerEmail(String email) {
+        if (email == null || email.isBlank()) return false;
+        String normalizedEmail = email.trim().toLowerCase();
+        return java.util.Arrays.stream(managerEmails.split(","))
+                .map(String::trim).map(String::toLowerCase)
+                .anyMatch(normalizedEmail::equals);
+    }
+
+    private boolean isManagerAccount(UserEntity user) {
+        return user.getRoles().contains("MANAGER")
+                || (user.getRoles().contains("USER") && !user.getRoles().contains("CUSTOMER"));
+    }
 
     private List<Map<String, Object>> readCart(String json) {
         try {
