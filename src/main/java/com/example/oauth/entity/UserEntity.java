@@ -28,6 +28,23 @@ public class UserEntity {
     @Column(nullable = false)
     private String email;
 
+    private String name;
+
+    private String phone;
+
+    private String dni;
+
+    private String address;
+
+    @Column(unique = true)
+    private String googleSubject;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean passwordSet = true;
+
+    @Column(columnDefinition = "text")
+    private String cartJson = "[]";
+
     @Column(nullable = false)
     private boolean enabled = true;
 

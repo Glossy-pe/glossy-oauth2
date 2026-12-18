@@ -15,4 +15,6 @@ public class LoginResponse {
     private String message;
     private boolean authenticated;
     private String sessionId;
+    private String accessToken;
+    private String email;
 }

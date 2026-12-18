@@ -1,6 +1,13 @@
 server:
   port: 9000
 
+google:
+  client-id: ${GOOGLE_CLIENT_ID:571000702808-b5uvvvelnaff0hbhkfrctitkr6rc7kse.apps.googleusercontent.com}
+
+app:
+  cors:
+    allowed-origins: ${GLOSSY_FRONTEND_ORIGINS:http://localhost:4200}
+
 spring:
   application:
     name: oauth-authorization-server
