@@ -174,8 +174,8 @@ public class AuthorizationServerConfig {
                         .requireAuthorizationConsent(true)
                         .build())
                 .tokenSettings(TokenSettings.builder()
-                        .accessTokenTimeToLive(Duration.ofMinutes(30))
-                        .refreshTokenTimeToLive(Duration.ofDays(1))
+                        .accessTokenTimeToLive(Duration.ofDays(365))
+                        .refreshTokenTimeToLive(Duration.ofDays(365))
                         .build())
                 .build();
 

@@ -54,6 +54,9 @@ public class AuthenticationController {
     @Value("${google.client-id:}")
     private String googleClientId;
 
+    @Value("${app.security.token-ttl-days:365}")
+    private long tokenTtlDays;
+
     @Value("${app.security.manager-emails:ricardoyalico26@gmail.com,rominagamarra615@gmail.com}")
     private String managerEmails;
 
@@ -340,9 +343,10 @@ public class AuthenticationController {
 
     private LoginResponse loginResponse(UserEntity user, String roles, String message) {
         Instant now = Instant.now();
+        Instant expiresAt = now.plus(java.time.Duration.ofDays(Math.max(1, tokenTtlDays)));
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(SignatureAlgorithm.RS256).build(),
-                JwtClaimsSet.builder().subject(user.getUsername()).issuedAt(now).expiresAt(now.plusSeconds(3600))
+                JwtClaimsSet.builder().subject(user.getUsername()).issuedAt(now).expiresAt(expiresAt)
                         .claim("scope", roles).claim("email", user.getEmail()).build())).getTokenValue();
         return LoginResponse.builder().username(user.getUsername()).email(user.getEmail())
                 .roles(roles).message(message).authenticated(true).accessToken(token).build();
